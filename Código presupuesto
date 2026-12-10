@@ -1,0 +1,347 @@
+# ==============================================================================
+# PROYECTO FINAL - CURSO DE LÓGICA Y ALGORITMOS
+# Sistema de Control de Gastos Personales
+# ==============================================================================
+
+def solicitar_entero_positivo(mensaje):
+    """Solicita y valida un número entero estrictamente mayor que cero."""
+    while True:
+        entrada = input(mensaje).strip()
+        try:
+            valor = int(entrada)
+            if valor <= 0:
+                print("Error: El valor debe ser mayor que cero. Intente nuevamente.")
+            else:
+                return valor
+        except ValueError:
+            print("Error: Entrada inválida. Debe ingresar un número entero.")
+
+
+def solicitar_flotante_positivo(mensaje):
+    """Solicita y valida un número decimal estrictamente mayor que cero."""
+    while True:
+        entrada = input(mensaje).strip()
+        try:
+            valor = float(entrada)
+            if valor <= 0:
+                print("Error: El monto debe ser mayor que cero. Intente nuevamente.")
+            else:
+                return valor
+        except ValueError:
+            print("Error: Entrada inválida. Debe ingresar un valor numérico.")
+
+
+def solicitar_monto_gasto(mensaje):
+    """Solicita y valida un monto de gasto numérico mayor o igual a cero."""
+    while True:
+        entrada = input(mensaje).strip()
+        try:
+            valor = float(entrada)
+            if valor < 0:
+                print("Error: El monto del gasto no puede ser negativo. Intente nuevamente.")
+            else:
+                return valor
+        except ValueError:
+            print("Error: Entrada inválida. Debe ingresar un valor numérico válido.")
+
+
+def solicitar_opcion_rango(mensaje, minimo, maximo):
+    """Solicita y valida una opción entera dentro de un rango inclusivo [minimo, maximo]."""
+    while True:
+        entrada = input(mensaje).strip()
+        try:
+            opcion = int(entrada)
+            if minimo <= opcion <= maximo:
+                return opcion
+            else:
+                print(f"Error: Opción fuera de rango. Ingrese un número entre {minimo} y {maximo}.")
+        except ValueError:
+            print("Error: Entrada inválida. Debe ingresar un número entero.")
+
+
+def configurar_categorias(cantidad_categorias):
+    """Solicita y almacena en un vector los nombres únicos no vacíos de cada categoría."""
+    categorias = []
+    print("\n--- Configuración de Categorías ---")
+    for i in range(cantidad_categorias):
+        while True:
+            nombre = input(f"Ingrese el nombre de la categoría #{i + 1}: ").strip()
+            if nombre == "":
+                print("Error: El nombre de la categoría no puede estar vacío.")
+            elif nombre.lower() in [cat.lower() for cat in categorias]:
+                print("Error: Ya existe una categoría con ese nombre. Ingrese uno diferente.")
+            else:
+                categorias.append(nombre)
+                break
+    return categorias
+
+
+def registrar_gastos(cantidad_dias, categorias):
+    """
+    Registra los gastos por día y categoría en una matriz bidimensional.
+    Filas = Días | Columnas = Categorías
+    """
+    matriz_gastos = []
+    print("\n=== REGISTRO DE GASTOS POR DÍA Y CATEGORÍA ===")
+    for dia in range(cantidad_dias):
+        print(f"\n--- Día {dia + 1} ---")
+        fila_dia = []
+        for cat in categorias:
+            monto = solicitar_monto_gasto(f"  Ingrese el gasto en '{cat}': ")
+            fila_dia.append(monto)
+        matriz_gastos.append(fila_dia)
+    return matriz_gastos
+
+
+def calcular_totales_recursivo(lista_valores, indice=0):
+    """Función recursiva sencilla para sumar los elementos de un vector numérico."""
+    if indice >= len(lista_valores):
+        return 0.0
+    return lista_valores[indice] + calcular_totales_recursivo(lista_valores, indice + 1)
+
+
+def analizar_gastos(presupuesto, categorias, matriz_gastos):
+    """
+    Realiza todos los cálculos y análisis requeridos a partir de la matriz de gastos.
+    Retorna un diccionario con los indicadores calculados.
+    """
+    cantidad_dias = len(matriz_gastos)
+    cantidad_categorias = len(categorias)
+
+    # 1. Calcular total por día y total por categoría
+    totales_por_dia = []
+    for fila in matriz_gastos:
+        totales_por_dia.append(calcular_totales_recursivo(fila))
+
+    totales_por_categoria = []
+    for col in range(cantidad_categorias):
+        suma_categoria = 0.0
+        for fila in range(cantidad_dias):
+            suma_categoria += matriz_gastos[fila][col]
+        totales_por_categoria.append(suma_categoria)
+
+    # 2. Indicadores generales (protegiendo cualquier división entre cero)
+    gasto_total = calcular_totales_recursivo(totales_por_dia)
+    presupuesto_restante = presupuesto - gasto_total
+    porcentaje_utilizado = (gasto_total / presupuesto) * 100.0 if presupuesto > 0 else 0.0
+    promedio_diario = (gasto_total / cantidad_dias) if cantidad_dias > 0 else 0.0
+
+    # 3. Análisis mediante recorridos y comparaciones
+    presupuesto_superado = gasto_total > presupuesto
+
+    # Día con mayor y menor gasto
+    mayor_gasto_dia = totales_por_dia[0]
+    menor_gasto_dia = totales_por_dia[0]
+    dia_mayor = 1
+    dia_menor = 1
+
+    for i in range(1, cantidad_dias):
+        if totales_por_dia[i] > mayor_gasto_dia:
+            mayor_gasto_dia = totales_por_dia[i]
+            dia_mayor = i + 1
+        if totales_por_dia[i] < menor_gasto_dia:
+            menor_gasto_dia = totales_por_dia[i]
+            dia_menor = i + 1
+
+    # Categoría con mayor y menor gasto
+    mayor_gasto_cat = totales_por_categoria[0]
+    menor_gasto_cat = totales_por_categoria[0]
+    cat_mayor = categorias[0]
+    cat_menor = categorias[0]
+
+    for j in range(1, cantidad_categorias):
+        if totales_por_categoria[j] > mayor_gasto_cat:
+            mayor_gasto_cat = totales_por_categoria[j]
+            cat_mayor = categorias[j]
+        if totales_por_categoria[j] < menor_gasto_cat:
+            menor_gasto_cat = totales_por_categoria[j]
+            cat_menor = categorias[j]
+
+    # Días superiores al promedio diario y días sin gastos
+    dias_sobre_promedio = 0
+    dias_sin_gastos = 0
+    for total_dia in totales_por_dia:
+        if total_dia > promedio_diario:
+            dias_sobre_promedio += 1
+        if total_dia == 0.0:
+            dias_sin_gastos += 1
+
+    # Categorías que representan más del 40% del gasto total
+    categorias_mas_40 = []
+    if gasto_total > 0:
+        for j in range(cantidad_categorias):
+            porcentaje_cat = (totales_por_categoria[j] / gasto_total) * 100.0
+            if porcentaje_cat > 40.0:
+                categorias_mas_40.append((categorias[j], porcentaje_cat))
+
+    return {
+        "presupuesto": presupuesto,
+        "gasto_total": gasto_total,
+        "presupuesto_restante": presupuesto_restante,
+        "porcentaje_utilizado": porcentaje_utilizado,
+        "promedio_diario": promedio_diario,
+        "totales_por_dia": totales_por_dia,
+        "totales_por_categoria": totales_por_categoria,
+        "presupuesto_superado": presupuesto_superado,
+        "dia_mayor": dia_mayor,
+        "mayor_gasto_dia": mayor_gasto_dia,
+        "dia_menor": dia_menor,
+        "menor_gasto_dia": menor_gasto_dia,
+        "cat_mayor": cat_mayor,
+        "mayor_gasto_cat": mayor_gasto_cat,
+        "cat_menor": cat_menor,
+        "menor_gasto_cat": menor_gasto_cat,
+        "dias_sobre_promedio": dias_sobre_promedio,
+        "dias_sin_gastos": dias_sin_gastos,
+        "categorias_mas_40": categorias_mas_40,
+    }
+
+
+def mostrar_resumen_completo(categorias, matriz_gastos, resultados):
+    """Imprime en consola la tabla de gastos, el resumen general y el análisis."""
+    print("\n" + "=" * 62)
+    print("              RESUMEN GENERAL Y ANÁLISIS DE GASTOS")
+    print("=" * 62)
+
+    # Tabla matricial de gastos registrados
+    print("\n--- Tabla de Gastos Registrados ---")
+    ancho_col = max(15, max(len(cat) for cat in categorias) + 2)
+    encabezado = f"{'Día':<10}"
+    for cat in categorias:
+        encabezado += f"{cat:>{ancho_col}}"
+    encabezado += f"{'Total Día':>{ancho_col}}"
+    print(encabezado)
+    print("-" * len(encabezado))
+
+    for i, fila in enumerate(matriz_gastos):
+        linea = f"Día {i + 1:<6}"
+        for monto in fila:
+            linea += f"{monto:>{ancho_col}.2f}"
+        linea += f"{resultados['totales_por_dia'][i]:>{ancho_col}.2f}"
+        print(linea)
+
+    # Totales por categoría
+    print("\n--- Gasto Total por Categoría ---")
+    for j, cat in enumerate(categorias):
+        print(f"  * {cat}: {resultados['totales_por_categoria'][j]:.2f}")
+
+    # Totales por día
+    print("\n--- Gasto Total por Día ---")
+    for i, total_d in enumerate(resultados["totales_por_dia"]):
+        print(f"  * Día {i + 1}: {total_d:.2f}")
+
+    # Indicadores financieros generales
+    print("\n--- Indicadores del Periodo ---")
+    print(f"  * Presupuesto disponible:        {resultados['presupuesto']:.2f}")
+    print(f"  * Gasto total del periodo:       {resultados['gasto_total']:.2f}")
+    print(f"  * Presupuesto restante:          {resultados['presupuesto_restante']:.2f}")
+    print(f"  * Porcentaje utilizado:          {resultados['porcentaje_utilizado']:.2f}%")
+    print(f"  * Promedio de gasto diario:      {resultados['promedio_diario']:.2f}")
+
+    # Análisis requerido
+    print("\n--- Diagnóstico y Análisis ---")
+    if resultados["presupuesto_superado"]:
+        exceso = abs(resultados["presupuesto_restante"])
+        print(f"  * Alerta de presupuesto:         SUPERADO (exceso de {exceso:.2f})")
+    else:
+        print("  * Estado del presupuesto:        DENTRO DEL LÍMITE DISPONIBLE")
+
+    print(f"  * Día con mayor gasto:           Día {resultados['dia_mayor']} ({resultados['mayor_gasto_dia']:.2f})")
+    print(f"  * Día con menor gasto:           Día {resultados['dia_menor']} ({resultados['menor_gasto_dia']:.2f})")
+    print(f"  * Categoría con mayor gasto:     {resultados['cat_mayor']} ({resultados['mayor_gasto_cat']:.2f})")
+    print(f"  * Categoría con menor gasto:     {resultados['cat_menor']} ({resultados['menor_gasto_cat']:.2f})")
+    print(f"  * Días sobre el promedio diario: {resultados['dias_sobre_promedio']}")
+    print(f"  * Días sin registrar gastos:     {resultados['dias_sin_gastos']}")
+
+    if resultados["categorias_mas_40"]:
+        detalles = ", ".join([f"{nombre} ({pct:.2f}%)" for nombre, pct in resultados["categorias_mas_40"]])
+        print(f"  * Categorías > 40% del total:    Sí -> {detalles}")
+    else:
+        print("  * Categorías > 40% del total:    Ninguna categoría supera el 40.00%")
+    print("=" * 62)
+
+
+def consultar_por_dia(categorias, matriz_gastos, totales_por_dia):
+    """Muestra el desglose de gastos para un día específico elegido por el usuario."""
+    cantidad_dias = len(matriz_gastos)
+    dia = solicitar_opcion_rango(f"\nIngrese el número de día a consultar (1 - {cantidad_dias}): ", 1, cantidad_dias)
+    indice = dia - 1
+
+    print(f"\n--- Detalle de Gastos del Día {dia} ---")
+    for j, cat in enumerate(categorias):
+        print(f"  * {cat}: {matriz_gastos[indice][j]:.2f}")
+    print(f"  > Total gastado en el Día {dia}: {totales_por_dia[indice]:.2f}")
+
+
+def consultar_por_categoria(categorias, matriz_gastos, totales_por_categoria, gasto_total):
+    """Muestra el desglose diario de gastos para una categoría específica."""
+    print("\n--- Categorías Disponibles ---")
+    for j, cat in enumerate(categorias):
+        print(f"  {j + 1}. {cat}")
+
+    opcion = solicitar_opcion_rango(f"Seleccione el número de categoría (1 - {len(categorias)}): ", 1, len(categorias))
+    indice = opcion - 1
+    nombre_cat = categorias[indice]
+
+    print(f"\n--- Detalle de Gastos en '{nombre_cat}' ---")
+    for i in range(len(matriz_gastos)):
+        print(f"  * Día {i + 1}: {matriz_gastos[i][indice]:.2f}")
+
+    total_cat = totales_por_categoria[indice]
+    porcentaje = (total_cat / gasto_total) * 100.0 if gasto_total > 0 else 0.0
+    print(f"  > Total en '{nombre_cat}': {total_cat:.2f} ({porcentaje:.2f}% del gasto total)")
+
+
+def ejecutar_menu_consultas(categorias, matriz_gastos, resultados):
+    """Ciclo principal del menú interactivo de consultas."""
+    while True:
+        print("\n--- MENÚ DE CONSULTAS ---")
+        print("1. Consultar los gastos de un día específico")
+        print("2. Consultar los gastos de una categoría específica")
+        print("3. Mostrar el resumen completo")
+        print("4. Salir del programa")
+
+        opcion = solicitar_opcion_rango("Seleccione una opción (1 - 4): ", 1, 4)
+
+        if opcion == 1:
+            consultar_por_dia(categorias, matriz_gastos, resultados["totales_por_dia"])
+        elif opcion == 2:
+            consultar_por_categoria(
+                categorias,
+                matriz_gastos,
+                resultados["totales_por_categoria"],
+                resultados["gasto_total"],
+            )
+        elif opcion == 3:
+            mostrar_resumen_completo(categorias, matriz_gastos, resultados)
+        elif opcion == 4:
+            print("\nGracias por utilizar el Sistema de Control de Gastos Personales. ¡Hasta pronto!")
+            break
+
+
+def main():
+    """Función principal que coordina el flujo completo del sistema."""
+    print("==============================================================")
+    print("         SISTEMA DE CONTROL DE GASTOS PERSONALES")
+    print("==============================================================")
+
+    # 1. Configuración inicial
+    presupuesto = solicitar_flotante_positivo("Ingrese el presupuesto disponible para el periodo: ")
+    cantidad_dias = solicitar_entero_positivo("Ingrese la cantidad de días a registrar: ")
+    cantidad_categorias = solicitar_entero_positivo("Ingrese la cantidad de categorías de gastos: ")
+
+    categorias = configurar_categorias(cantidad_categorias)
+
+    # 2. Registro de gastos en matriz
+    matriz_gastos = registrar_gastos(cantidad_dias, categorias)
+
+    # 3. Procesamiento y resumen inicial
+    resultados = analizar_gastos(presupuesto, categorias, matriz_gastos)
+    mostrar_resumen_completo(categorias, matriz_gastos, resultados)
+
+    # 4. Menú interactivo de consultas
+    ejecutar_menu_consultas(categorias, matriz_gastos, resultados)
+
+
+if __name__ == "__main__":
+    main()
